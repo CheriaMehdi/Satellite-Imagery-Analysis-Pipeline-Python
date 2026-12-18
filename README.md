@@ -1,21 +1,39 @@
-# 🌍 Satellite Imaging Project
+# Sentinel-2 | Vegetation, water and building candidates
 
-## 📌 Overview
-This project leverages **Sentinel-2 satellite imagery** and **machine learning** to detect vegetation, water bodies, and urban structures. The goal is to extract actionable insights for **environmental monitoring, agriculture, and urban planning** using geospatial tools, image-processing algorithms, and deep learning techniques.
+Explore a selected area on a Leaflet map, request Sentinel-2 surface reflectance through Sentinel Hub and compare the resulting spectral indices. A separate YOLOv8 experiment highlights possible buildings.
 
----
+[Example outputs](saved_results/) · [Processing code](sentinel_api_and_detections.py) · [FastAPI routes](app.py) · [Map](map.html)
 
-## ✨ Features
-✅ **Satellite Data Processing** (Sentinel-2 L2A with 13 spectral bands)  
-✅ **Preprocessing Techniques** (Contrast Stretching, Histogram Equalization, Gamma Correction)  
-✅ **Vegetation & Water Detection** using **NDVI** and **NDWI**  
-✅ **Building Detection** with **YOLOv8 Object Detection**  
-✅ **Interactive Map** using **Leaflet.js** for user-defined bounding boxes  
-✅ **FastAPI Deployment** for real-time image processing  
+| Natural colour | Vegetation | Water |
+| --- | --- | --- |
+| ![RGB](saved_results/Original%20Unprocessed%20RGB%20Satellite%20Image.png) | ![NDVI](saved_results/NDVI%20-%20Normalised%20Difference%20Vegetation%20%20Index.png) | ![NDWI](saved_results/NDWI%20-%20Normalised%20Difference%20Water%20Index.png) |
 
----
+## Run locally
 
-## 📡 Data Acquisition
+```bash
+git clone https://github.com/CheriaMehdi/Satellite-Imagery-Analysis-Pipeline-Python.git
+cd Satellite-Imagery-Analysis-Pipeline-Python
+python -m pip install fastapi uvicorn python-multipart numpy matplotlib sentinelhub opencv-python ultralytics ipyleaflet ipython
+```
+
+Configure Sentinel Hub OAuth credentials using the environment variables `SH_CLIENT_ID` and `SH_CLIENT_SECRET` or your local Sentinel Hub configuration. Keep secrets outside the repository. Use a trusted copy of `yolov8_building_detection_saved_weights.pt` in the project root.
+
+```bash
+python -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+Open [the local map](http://127.0.0.1:8000/) and select a small area. Processing requests consume Sentinel Hub quota. The API serves images from `saved_results/`. Runs reuse filenames, so copy any results you want to retain before processing another area.
+
+## Reading the outputs
+
+- **NDVI** compares near-infrared and red reflectance to highlight vegetation.
+- **NDWI** compares green and near-infrared reflectance to highlight open water.
+- **NBR** uses near-infrared and shortwave infrared reflectance. Interpreting a change requires comparable observations.
+- **Building candidates** require visual inspection. Individual buildings can occupy just a few pixels. Tiling cannot recover missing spatial detail.
+
+
+
+## Example area and input bands
 
 The project retrieves **Sentinel-2 L2A imagery** using the **Copernicus Sentinel Hub API**.
 
@@ -34,134 +52,6 @@ The project retrieves **Sentinel-2 L2A imagery** using the **Copernicus Sentinel
 
 ---
 
-## 🎨 Preprocessing Techniques
+## Project links
 
-### 🔹 Contrast Stretching  
-Enhances the difference between dark and light areas.
-
-### 🔹 Histogram Equalization  
-Redistributes pixel intensities for better contrast.
-
-### 🔹 Gamma Correction  
-- **Gamma < 1**: Enhances darker tones  
-- **Gamma > 1**: Reduces brightness  
-- **Gamma = 1**: No change  
-
-📌 **Best Result:** **Gamma Correction** provided the most visually appealing enhancement.
-
----
-
-## 🌿 Feature Detection & Analysis
-
-### 🏡 **Vegetation Detection (NDVI)**
-\[
-NDVI = \frac{(NIR - Red)}{(NIR + Red)}
-\]
-- **Healthy vegetation** → High NDVI values  
-- **Bare soil/water** → Low NDVI values  
-
-### 🌊 **Water Detection (NDWI)**
-\[
-NDWI = \frac{(Green - NIR)}{(Green + NIR)}
-\]
-- Highlights water bodies (Green band vs. Near-Infrared).
-
-### 🔥 **Burned Area Detection (NBR)**
-\[
-NBR = \frac{(NIR - SWIR)}{(NIR + SWIR)}
-\]
-- Detects burned land areas after wildfires.
-
----
-
-## 🏙 Building Detection (YOLOv8)
-
-- **Model:** CSPDarkNet-based **YOLOv8**
-- **Dataset Used:** Sentinel-2 Land Use Land Cover (LULC)
-- **Classes:**
-  - River
-  - Built Area (Buildings)
-  - Trees/Crops
-  - Bare Ground
-  - Snow
-  - Rangeland
-
-### 🚀 **Challenges & Solutions**
-🔴 **Problem:** Low-resolution Sentinel-2 images caused false positives.  
-✅ **Solution:** **Grid-based Image Splitting & Stitching**
-1. **Divided images into 16 smaller tiles** for zoomed detection.
-2. **Detected buildings in each sub-image separately**.
-3. **Merged** detections for **high-resolution output**.
-
----
-
-## 🚀 Deployment
-
-### 🔧 **Backend - FastAPI**
-- API Endpoints:
-  - `POST /save_bbox/` → Saves bounding box coordinates.
-  - `GET /get_images/` → Retrieves processed images.
-
-### 🗺 **Frontend - Interactive Map**
-- Uses **Leaflet.js** for user **bounding box selection**.
-- API fetches & processes satellite images dynamically.
-
----
-
-## ✅ Testing & Validation
-
-### 🔍 **1. Detection Accuracy**
-- **Intersection over Union (IoU)** for bounding box accuracy.
-- Analyzed **False Positives (FP)** & **False Negatives (FN)**.
-
-### ⏳ **2. Performance Metrics**
-- **Inference Time**: Model processing speed.
-- **API Latency**: Image request-response time.
-
-### 🖥 **3. User Interaction Testing**
-- Validated **FastAPI** responses for errors.
-- Ensured **intuitive UI usability** with interactive maps.
-
----
-
-## ⚠️ Limitations & Future Improvements
-
-### **⚠️ Current Limitations**
-- **Low Satellite Resolution** → Sentinel-2 is **too low-resolution** for fine object detection.
-- **Pretrained Model Issues** → YOLOv8 model was not originally trained on Sentinel-2.
-- **Local Deployment** → Currently **hosted locally**, needs **cloud hosting**.
-
-### **🚀 Future Enhancements**
-✅ Use **hyperspectral satellite imagery** for better classification.  
-✅ Integrate **AI-based anomaly detection** for disaster monitoring.  
-✅ Deploy a **cloud-based web app** for real-time access.
-
----
-
-## 📺 Demo
-
-📽 **Watch the demo video here**:  
-[![Demo Video](https://img.shields.io/badge/Watch-Video-red?style=for-the-badge&logo=youtube)](https://docs.google.com/file/d/1Gy1vpioK7bMfWgAd-zFmzuYRSgzb8GRv/preview)
-
----
-
-## 🔧 Installation & Setup
-
-### 1️⃣ **Clone the Repository**
-```bash
-git clone https://github.com/osama-fawad/satellite-imaging-project.git
-cd satellite-imaging-project
-
-### 2️⃣ Install Dependencies
-bash
-Copy
-Edit
-pip install -r requirements.txt
-### 3️⃣ Run FastAPI Backend
-bash
-Copy
-Edit
-uvicorn app:main --reload
-API available at: http://127.0.0.1:8000/docs
-### 4️⃣ Launch Interactive Map
-Open index.html in a browser.
+[Recorded demo](https://docs.google.com/file/d/1Gy1vpioK7bMfWgAd-zFmzuYRSgzb8GRv/preview) · [Related project referenced in the original setup](https://github.com/osama-fawad/satellite-imaging-project)
