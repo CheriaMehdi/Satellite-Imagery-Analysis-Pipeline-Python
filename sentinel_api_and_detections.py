@@ -34,8 +34,10 @@ def run(bbox_coordinates):
     # - sh_client_id and sh_client_secret: These are generated when we create OAuth credentials on SentinelHub.
     config = SHConfig()
     config.instance_id = ''  # instance_id
-    config.sh_client_id = ''   # client_id
-    config.sh_client_secret = ''  # client_secret
+    config.sh_client_id = os.environ.get("SH_CLIENT_ID") or config.sh_client_id
+    config.sh_client_secret = os.environ.get("SH_CLIENT_SECRET") or config.sh_client_secret
+    if not config.sh_client_id or not config.sh_client_secret:
+        raise RuntimeError("Configure SH_CLIENT_ID and SH_CLIENT_SECRET before requesting imagery.")
 
     # ----------------------------
     # Evalscript: Specify which bands we want to retrieve
