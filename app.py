@@ -8,7 +8,6 @@ import os
 import json
 from sentinel_api_and_detections import run
 import time  # For adding a timestamp to prevent caching
-import shutil
 
 # Create an instance of FastAPI
 app = FastAPI()
@@ -16,11 +15,8 @@ app = FastAPI()
 # Directory for saving the bounding box coordinates and processed images
 OUTPUT_DIR = "output"
 IMAGE_FOLDER = "saved_results"
-# Clear the saved_results folder before processing new images
-folder = IMAGE_FOLDER
-if os.path.exists(folder):
-    shutil.rmtree(folder)  # Delete the folder and all its contents
 
+# Preserve example images and prior results on startup and reload.
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 os.makedirs(IMAGE_FOLDER, exist_ok=True)
 
